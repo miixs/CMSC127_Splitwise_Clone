@@ -227,7 +227,6 @@ def showFriendMenu():
             showAddFriend(username)
             break
         elif choice == "4":
-            continue
             showDeleteFriend()
             break
         elif choice == "0":
@@ -239,10 +238,8 @@ def showMyFriends():
     res = api.getFriends()
     while 1:
         print("\n=======MY-FRIENDS=======")
-        friendids = []
         for row in res:
             print("["+str(row[0]).zfill(4)+"] "+row[1])
-            friendids.append(str(row[0]).zfill(4))
         print("\n[0] Back ")
         choice = input("\nChoice: ")
         if choice == "0":
@@ -271,6 +268,25 @@ def showAddFriend(username):
     res = api.addFriend(username)
     if res: print(f"Successfully added {username}")
     else: print("Username not found!")
+
+def showDeleteFriend():
+	while 1:
+		res = api.getFriends()
+		print("\n=======MY-FRIENDS=======")
+		frusernames = []
+		for row in res:
+			print("["+str(row[0]).zfill(4)+"] "+row[1])
+			frusernames.append(row[1])
+		print("\n[0] Back ")
+		choice = input("Delete a friend: ")
+		if choice in frusernames:
+			status = api.deleteFriend(choice)
+			if status: print(f"Removed {choice} as friend.")
+			else: print("Friend not found!")
+		elif choice == "0":
+			break
+		else:
+			print("Friend not found!")    
 
 runApp()
 

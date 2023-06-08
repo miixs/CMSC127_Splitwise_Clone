@@ -77,6 +77,20 @@ class MariaDBAPI:
         except:
             print("Error")
             return False
+        
+    def deleteFriend(self, username):
+        try:
+            self.cursor.execute("SELECT userid FROM user WHERE username=?", (username,))
+            useridb = self.cursor.fetchall()
+            if len(useridb) == 0:
+                return False
+            else:
+                self.cursor.execute("DELETE FROM friend WHERE (userida=? AND useridb=?) OR (userida=? AND useridb=?)", (self.userid, useridb[0][0], useridb[0][0], self.userid))
+                self.conn.commit()
+                return True
+        except:
+            print("Error")
+            return False
     
     def getFriends(self):
         # SELECT b.userid, b.username FROM (SELECT userida as a, useridb as b FROM friend WHERE userida!=1 AND useridb=1 INTERSECT SELECT useridb as a, userida as b FROM friend WHERE userida=1 AND useridb!=1)a JOIN user b ON a.a=b.userid;
@@ -95,7 +109,7 @@ class MariaDBAPI:
             self.conn.commit()
             return True
         except:
-            print("ERROR")
+            print(f"ERROR")
             return False
 
     def getMyGroups(self):
