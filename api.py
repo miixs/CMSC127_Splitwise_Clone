@@ -11,7 +11,7 @@ class MariaDBAPI:
         try:
             self.conn = mariadb.connect(
                 user="root",
-                password="useruser",
+                password="ilikemarciee3",
                 host="localhost",
                 port=3306,
                 database="yupi",
