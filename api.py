@@ -128,9 +128,12 @@ class MariaDBAPI:
 
     def addFriendToGroup(self, username, groupid):
         # INSERT INTO user_group VALUES ((SELECT userid FROM user WHERE username="jane"), 5)
-        self.cursor.execute("INSERT INTO user_group VALUES ((SELECT userid FROM user WHERE username=?), ?);", (username, groupid))
-        self.conn.commit()
-        return True
+        try:
+            self.cursor.execute("INSERT INTO user_group VALUES ((SELECT userid FROM user WHERE username=?), ?);", (username, groupid))
+            self.conn.commit()
+            return True
+        except:
+            return False
 
     def friendsNotInGroup(self, groupid):
         self.cursor.execute("SELECT username FROM (SELECT a as a FROM (SELECT userida as a, useridb as b FROM friend WHERE userida!=? AND useridb=? INTERSECT SELECT useridb as a, userida as b FROM friend WHERE userida=? AND useridb!=?)a EXCEPT SELECT userid as a FROM user_group WHERE groupid=?)b JOIN user ON b.a=user.userid;",  (self.userid, self.userid, self.userid, self.userid, groupid))

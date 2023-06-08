@@ -1,5 +1,4 @@
 from pyfiglet import Figlet
-from time import sleep
 from api import MariaDBAPI
 
 
@@ -94,8 +93,13 @@ def showGroupMenu():
             print("Wrong Input!")
 
 def showMyGroups():
-    res = api.getMyGroups()
     while 1:
+        res = api.getMyGroups()
+        if len(res) == 0:
+            print("No groups found!")
+            input("\nPress ENTER to continue")
+            break
+            
         print("\n=======MY-GROUPS=======")
         groupids = []
         for row in res:
@@ -196,7 +200,9 @@ def showAddMember(groupid):
         for friend in res:
             print("  "+friend[0])
         username = input("\nUsername: ")
-        api.addFriendToGroup(username, groupid)
+        status = api.addFriendToGroup(username, groupid)
+        if status: print(f"Successfully added {username}!")
+        else: print("Friend not found!")
 
 def showCreateGroup():
     print("\n=======CREATE-A-GROUP=======")
@@ -235,8 +241,13 @@ def showFriendMenu():
             print("Wrong Input!")
 
 def showMyFriends():
-    res = api.getFriends()
     while 1:
+        res = api.getFriends()
+        if len(res) == 0:
+            print("You have no friends!")
+            input("\nPress ENTER to continue")
+            break
+        
         print("\n=======MY-FRIENDS=======")
         for row in res:
             print("["+str(row[0]).zfill(4)+"] "+row[1])
@@ -250,19 +261,23 @@ def showMyFriends():
 def showFriendRequests():
     while 1:
         res = api.getFriendRequests()
+        if len(res) == 0:
+            print("You have no pending friend requests")
+            input("\nPress ENTER to continue")
+            break
         print("\n=======FRIEND-REQUESTS=======")
         frusernames = []
         for row in res:
             print("["+str(row[0]).zfill(4)+"] "+row[1])
             frusernames.append(row[1])
         print("\n[0] Back ")
-        choice = input("\nAccept Friend Request: ")
+        choice = input("\nAdd by username: ")
         if (choice in frusernames):
             showAddFriend(choice)
         elif choice == "0":
             break
         else:
-            print("User not in friend requests!")
+            print("User not found!")
 
 def showAddFriend(username):
     res = api.addFriend(username)
@@ -272,13 +287,18 @@ def showAddFriend(username):
 def showDeleteFriend():
 	while 1:
 		res = api.getFriends()
+		if len(res) == 0:
+			print("You have no friends!")
+			input("\nPress ENTER to continue.")
+			break
+
 		print("\n=======MY-FRIENDS=======")
 		frusernames = []
 		for row in res:
 			print("["+str(row[0]).zfill(4)+"] "+row[1])
 			frusernames.append(row[1])
 		print("\n[0] Back ")
-		choice = input("Delete a friend: ")
+		choice = input("Delete by username: ")
 		if choice in frusernames:
 			status = api.deleteFriend(choice)
 			if status: print(f"Removed {choice} as friend.")
