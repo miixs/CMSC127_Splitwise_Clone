@@ -1,241 +1,616 @@
 from pyfiglet import Figlet
 from time import sleep
-import sys
+from api import MariaDBAPI
 
-f = Figlet(font='slant')
-print(f.renderText('Expense Tracker'))
 
-def showMenu():
-	print("\n" + "What would you like to do?" + "\n")
-	print("Options:")
-	print("[1] View Expenses")
-	print("[2] View Friends")
-	print("[3] View Groups")
-	print("[4] View Current Balance")
-	print("[0] Exit")
+f = Figlet(font="slant")
+print(f.renderText("Expense Tracker"))
 
-	choice = int(input("Choice: "))
-	return choice
+def runApp():
+    global api
+    api = MariaDBAPI()
+    showSignInSignUp()
 
-def ExpenseMenu():
-	print("What would you like to do?" + "\n")
-	print("Options:")
-	print("[1] View Expenses")
-	print("[2] Add an Expense")
-	print("[3] Delete an Expense")
-	print("[4] Search for Expense")
-	print("[5] Update an Expense")
-	print("[0] Return to Main Menu")
+def showSignInSignUp():
+    while 1:
+        print("\n==================")
+        print("[1] Sign In")
+        print("[2] Sign Up")
+        print("[0] Exit")
+        choice = input("Choice: ")
+        if choice == "1":
+            choice = showSignIn()
+        elif choice == "2":
+            showSignUp()
+        elif choice == "0":
+            break
+        else:
+            print("Wrong input!")
+        if choice == "0":
+            break
 
-	choice = int(input("Choice: "))
-	return choice
+def showSignIn():
+    global myusername
+    print("\n=======SIGN-IN=======")
+    myusername = input("Username: ")
+    res = api.signIn(myusername)
+    choice = None
+    if (res):
+        print("Signed In!")
+        choice = showMainMenu()
+    else:
+        print("Wrong Username!")
+    if choice == "0":
+        return "0"
 
-def FriendsMenu():
-	print("What would you like to do?" + "\n")
-	print("Options:")
-	print("[1] View Friends")
-	print("[2] Add a Friend")
-	print("[3] Delete a Friend")
-	print("[4] Search for Friend")
-	print("[5] Update a Friend")
-	print("[0] Return to Main Menu")
+def showSignUp():
+    print("\n=======SIGN-UP=======")
+    username = input("Username: ")
+    res = api.signUp(username)
+    if (res):
+        print("Signed Up!")
+    else:
+        print("Username already taken!")
 
-	choice = int(input("Choice: "))
-	return choice
+def showMainMenu():
+    while 1:
+        print("\n=======MAIN-MENU=======")
+        print("[1] Expenses")
+        print("[2] Friends")
+        print("[3] Groups")
+        print("[9] Sign Out")
+        print("[0] Exit")
+        choice = input("Choice: ")
+        if choice == "1":
+            pass
+        elif choice == "2":
+            showFriendMenu()
+        elif choice == "3":
+            showGroupMenu()
+        elif choice == "9":
+            break
+        elif choice == "0":
+            return "0"
+        else:
+            print("Wrong Input!")
+    
+def showGroupMenu():
+    while 1:
+        print("\n=======GROUPS=======")
+        print("[1] My Groups")
+        print("[2] Create a Group")
+        print("[3] Delete a Group")
+        print("[0] Back")
+        choice = input("Choice: ")
+        if choice == "1":
+            showMyGroups()
+        elif choice == "2":
+            showCreateGroup()
+        elif choice == "3":
+            pass
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
 
-def GroupMenu():
-	print("What would you like to do?" + "\n")
-	print("Options:")
-	print("[1] View Groups")
-	print("[2] Add a Group")
-	print("[3] Delete a Group")
-	print("[4] Search for Group")
-	print("[5] Update a Group")
-	print("[0] Return to Main Menu")
+def showMyGroups():
+    res = api.getMyGroups()
+    while 1:
+        print("\n=======MY-GROUPS=======")
+        groupids = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            groupids.append(str(row[0]).zfill(4))
+        print("\n[0] Back ")
+        choice = input("\nChoice: ")
+        if (choice in groupids):
+            showGroup(choice)
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
 
-	choice = int(input("Choice: "))
-	return choice
+def showGroup(groupid):
+    while 1:
+        res = api.getGroupName(groupid)
+        print("\n======="+res[0][0]+"=======")
+        res = api.getDebtsInGroup(groupid)
+        print("Members:")
+        for member in res:
+            if member[2].lower() == myusername.lower():
+                print("  "+member[2]+" (You)")
+            elif member[1] < 0:
+                print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
+            elif member[1] > 0:
+                print("  "+member[2]+" (Owes you "+str(member[1])+")")
+            else:
+                print("  "+member[2])
 
-def ViewExpenses():
-	print("What would you like to view?" + "\n")
-	print("Options:")
-	print("[1] View all Expenses")
-	print("[2] View monthly Expense")
-	print("[3] View Expenses with a Friend")
-	print("[4] View Expenses with a Group")
-	print("[0] Return to Expenses Menu")
+            
+        print("\n[1] Add a member")
+        print("[2] Add an expense")
+        print("[3] Pay a member")
+        print("[0] Back")
+        choice = input("\nChoice: ")
+        if choice == "1":
+            showAddMember(groupid)
+        elif choice == "2":
+            showAddExpense(groupid)
+        elif choice == "3":
+            showPayMember(groupid)
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input")
 
-	choice = int(input("Choice: "))
-	return choice
+def showPayMember(groupid):
+    print("\n=======PAY=======")
+    res = api.getDebtsInGroup(groupid)
+    hasdebt = False
 
-def ViewFriends():
-	print("What would you like to view?" + "\n")
-	print("Options:")
-	print("[1] View all Friends")
-	print("[2] View Friends with Balance")
-	print("[0] Return to Friends Menu")
-
-	choice = int(input("Choice: "))
-	return choice
-
-def ViewGroups():
-	print("What would you like to view?" + "\n")
-	print("Options:")
-	print("[1] View all Groups")
-	print("[2] View Groups with Balance")
-	print("[0] Return to Groups Menu")
-
-	choice = int(input("Choice: "))
-	return choice
-
-def FriendExpense():
-	print("Friends: " + "\n")
-	print("Choose a Friend")
-	choice = input("Choice: ")
-	print("Expenses: ")
-
-def GroupExpense():
-	print("Groups: " + "\n")
-	print("Choose a Group")
-	choice = input("Choice: ")
-	print("Expenses: ")
-
-while True:
-	c = showMenu()
-
-	if c == 1:
-		expense = True;
-		while expense:
-			c = ExpenseMenu()
-
-			if c == 1 :
-				viewexpenses = True;
-				while viewexpenses:
-					c = ViewExpenses()
-
-					if c == 1:
-						print("View all Expenses")
-
-					elif c == 2:
-						print("View monthly Expense")
-
-					elif c == 3:
-						FriendExpense()
-
-					elif c == 4:
-						GroupExpense()
-
-					elif c == 0:
-						viewexpenses = False;
-
-					else:
-						print("Invalid input")
-
-			elif c == 2:
-				print("Add an Expense" + "\n")
-
-			elif c == 3:
-				print("Delete an Expense" + "\n")
-
-			elif c == 4:
-				print("Search for Expense" + "\n")
-
-			elif c == 5:
-				print("Update an Expense" + "\n")
-
-			elif c == 0:
-				expense = False
-
-			else:
-				print("Invalid input")
+    print("Members you owe to:")
+    for member in res:
+        if member[1] < 0:
+            print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
+            hasdebt = True
+    if hasdebt:
+        username = input("\nUsername: ")
+        amount = input("Amount: ")
         
-	elif c == 2:
-		friend = True;
-		while friend:
-			c = FriendsMenu()
 
-			if c == 1 :
-				viewfriends = True;
-				while viewfriends:
-					c = ViewFriends()
+    else:
+        print("You do not owe to any member to this group!")
+        input("\nPress ENTER to continue.")
 
-					if c == 1:
-						print("View all Friends")
+def showAddExpense(groupid):
+    print("\n=======ADD-AN-EXPENSE=======")
+    expensename = input("Expense Name: ")
+    amount = int(input("Amount: "))
+    api.createExpense(expensename, amount, groupid)
 
-					elif c == 2:
-						print("View Friends with Balance")
+def showAddMember(groupid):
+    res = api.friendsNotInGroup(groupid)
+    print("\n=======ADD-A-MEMBER=======")
+    print("Friends:")
+    if len(res) == 0:
+        print("All of your friends are in this group!")
+    else:
+        for friend in res:
+            print("  "+friend[0])
+        username = input("\nUsername: ")
+        api.addFriendToGroup(username, groupid)
 
-					elif c == 0:
-						viewfriends = False;
+def showCreateGroup():
+    print("\n=======CREATE-A-GROUP=======")
+    groupname = input("Group Name: ")
+    res = api.createGroup(groupname)
+    if res:
+        print("Successfully created "+groupname+" group!")
+    else:
+        print("Error creating "+groupname+" group!")
+    
+def showFriendMenu():
+    while 1:
+        print("\n=======FRIENDS=======")
+        print("[1] My Friends")
+        print("[2] Show Friend Requests")
+        print("[3] Add friend")
+        print("[4] Delete friend")
+        print("[0] Back")
+        choice = input("Choice: ")
+        if choice == "1":
+            showMyFriends()
+            break
+        elif choice == "2":
+            showFriendRequests()
+            break
+        elif choice == "3":
+            username = input("Enter username: ")
+            showAddFriend(username)
+            break
+        elif choice == "4":
+            continue
+            showDeleteFriend()
+            break
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
 
-					else:
-						print("Invalid input")
+def showMyFriends():
+    res = api.getFriends()
+    while 1:
+        print("\n=======MY-FRIENDS=======")
+        friendids = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            friendids.append(str(row[0]).zfill(4))
+        print("\n[0] Back ")
+        choice = input("\nChoice: ")
+        if choice == "0":
+            break
+        else:
+            print("Wrong Input!")
 
-			elif c == 2:
-				print("Add a Friend" + "\n")
+def showFriendRequests():
+    while 1:
+        res = api.getFriendRequests()
+        print("\n=======FRIEND-REQUESTS=======")
+        frusernames = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            frusernames.append(row[1])
+        print("\n[0] Back ")
+        choice = input("\nAccept Friend Request: ")
+        if (choice in frusernames):
+            showAddFriend(choice)
+        elif choice == "0":
+            break
+        else:
+            print("User not in friend requests!")
 
-			elif c == 3:
-				print("Delete a Friend" + "\n")
+def showAddFriend(username):
+    res = api.addFriend(username)
+    if res: print(f"Successfully added {username}")
+    else: print("Username not found!")
 
-			elif c == 4:
-				print("Search for Friend" + "\n")
+runApp()
 
-			elif c == 5:
-				print("Update a Friend" + "\n")
 
-			elif c == 0:
-				friend = False
 
-			else:
-				print("Invalid input")
 
-	elif c == 3:
-		group = True;
-		while group:
-			c = GroupMenu()
 
-			if c == 1 :
-				viewgroups = True;
-				while viewgroups:
-					c = ViewGroups()
 
-					if c == 1:
-						print("View all Groups")
+# def mainMenu():
+#     print("\n[1] Sign In")
+#     print("[2] Sign Up")
+#     print("[3] Exit")
+#     choice = int(input("Choice: "))
+#     return choice
 
-					elif c == 2:
-						print("View Groups with Balance")
 
-					elif c == 0:
-						viewgroups = False;
+# def signIn():
+#     print("\nSign In")
+#     username = input("Username: ")
+#     cur.execute("SELECT * FROM user WHERE username=?;", (username,))
+#     rows = cur.fetchall()
+#     if len(rows) == 1:
+#         return rows[0][0]
+#     else:
+#         print("No username found!")
+#         return False
 
-					else:
-						print("Invalid input")
 
-			elif c == 2:
-				print("Add a Group" + "\n")
+# def signUp():
+#     print("\nSign Up")
+#     username = input("Username: ")
+#     cur.execute("SELECT * FROM user WHERE username=?;", (username,))
+#     rows = cur.fetchall()
+#     if len(rows) == 0:
+#         cur.execute("INSERT INTO user (username) VALUES (?)", (username,))
+#         conn.commit()
+#     else:
+#         print("Username already exists!")
 
-			elif c == 3:
-				print("Delete a Group" + "\n")
 
-			elif c == 4:
-				print("Search for Group" + "\n")
+# def showMenu():
+#     print("\n" + "What would you like to do?" + "\n")
+#     print("Options:")
+#     print("[1] View Expenses")
+#     print("[2] View Friends")
+#     print("[3] View Groups")
+#     print("[4] View Current Balance")
+#     print("[0] Exit")
 
-			elif c == 5:
-				print("Update a Group" + "\n")
+#     choice = int(input("Choice: "))
+#     return choice
 
-			elif c == 0:
-				group = False
 
-			else:
-				print("Invalid input")
+# def ExpenseMenu():
+#     print("What would you like to do?" + "\n")
+#     print("Options:")
+#     print("[1] View Expenses")
+#     print("[2] Add an Expense")
+#     print("[3] Delete an Expense")
+#     print("[4] Search for Expense")
+#     print("[5] Update an Expense")
+#     print("[0] Return to Main Menu")
 
-	elif c == 4:
-		print("Current Balance: ")
+#     choice = int(input("Choice: "))
+#     return choice
 
-	elif c == 0:
-		print("Program exits...Bye")
-		exit()
 
-	else:
-		print("Invalid input")
+# def FriendsMenu():
+#     print("What would you like to do?" + "\n")
+#     print("Options:")
+#     print("[1] View Friends")
+#     print("[2] Add a Friend")
+#     print("[3] Delete a Friend")
+#     print("[4] Search for Friend")
+#     print("[5] Update a Friend")
+#     print("[6] View Friend Requests")
+#     print("[0] Return to Main Menu")
 
+#     choice = int(input("Choice: "))
+#     return choice
+
+
+# def GroupMenu():
+#     print("What would you like to do?" + "\n")
+#     print("Options:")
+#     print("[1] View Groups")
+#     print("[2] Add a Group")
+#     print("[3] Delete a Group")
+#     print("[4] Search for Group")
+#     print("[5] Update a Group")
+#     print("[0] Return to Main Menu")
+
+#     choice = int(input("Choice: "))
+#     return choice
+
+
+# def ViewExpenses():
+#     print("What would you like to view?" + "\n")
+#     print("Options:")
+#     print("[1] View all Expenses")
+#     print("[2] View monthly Expense")
+#     print("[3] View Expenses with a Friend")
+#     print("[4] View Expenses with a Group")
+#     print("[0] Return to Expenses Menu")
+
+#     choice = int(input("Choice: "))
+#     return choice
+
+
+# def ViewFriends():
+#     print("What would you like to view?" + "\n")
+#     print("Options:")
+#     print("[1] View all Friends")
+#     print("[2] View Friends with Balance")
+#     print("[0] Return to Friends Menu")
+
+#     choice = int(input("Choice: "))
+#     return choice
+
+
+# def ViewGroups():
+#     print("What would you like to view?" + "\n")
+#     print("Options:")
+#     print("[1] View all Groups")
+#     print("[2] View Groups with Balance")
+#     print("[0] Return to Groups Menu")
+
+#     choice = int(input("Choice: "))
+#     return choice
+
+
+# def FriendExpense():
+#     print("Friends: " + "\n")
+#     print("Choose a Friend")
+#     choice = input("Choice: ")
+#     print("Expenses: ")
+
+
+# def GroupExpense():
+#     print("Groups: " + "\n")
+#     print("Choose a Group")
+#     choice = input("Choice: ")
+#     print("Expenses: ")
+
+
+# def showAddFriend(userid):
+#     username = input("Enter a username: ")
+#     cur.execute(
+#         "SELECT * FROM user WHERE username=? AND userid!=?;", (username, userid)
+#     )
+#     rows = cur.fetchall()
+#     if len(rows) == 1:
+#         print(userid, rows[0][0])
+#         cur.execute("INSERT INTO friend VALUES (?,?)", (userid, rows[0][0]))
+#         conn.commit()
+#         print("Sent a request to " + username + ".\n")
+#     else:
+#         print("Did not found!\n")
+
+
+# def showFriendRequests(userid):
+#     cur.execute("SELECT * FROM friend WHERE useridb=?", (userid))
+#     rows = cur.fetchall()
+
+
+# def logInAs(userid):
+#     while True:
+#         c = showMenu()
+
+#         if c == 1:
+#             expense = True
+#             while expense:
+#                 c = ExpenseMenu()
+#                 if c == 1:
+#                     viewexpenses = True
+#                     while viewexpenses:
+#                         c = ViewExpenses()
+
+#                         if c == 1:
+#                             print("View all Expenses")
+
+#                         elif c == 2:
+#                             print("View monthly Expense")
+
+#                         elif c == 3:
+#                             FriendExpense()
+
+#                         elif c == 4:
+#                             GroupExpense()
+
+#                         elif c == 0:
+#                             viewexpenses = False
+
+#                         else:
+#                             print("Invalid input")
+
+#                 elif c == 2:
+#                     print("Add an Expense" + "\n")
+
+#                 elif c == 3:
+#                     print("Delete an Expense" + "\n")
+
+#                 elif c == 4:
+#                     print("Search for Expense" + "\n")
+
+#                 elif c == 5:
+#                     print("Update an Expense" + "\n")
+
+#                 elif c == 0:
+#                     expense = False
+
+#                 else:
+#                     print("Invalid input")
+
+#         elif c == 2:
+#             friend = True
+#             while friend:
+#                 c = FriendsMenu()
+
+#                 if c == 1:
+#                     viewfriends = True
+#                     while viewfriends:
+#                         c = ViewFriends()
+
+#                         if c == 1:
+#                             print("View all Friends")
+
+#                         elif c == 2:
+#                             print("View Friends with Balance")
+
+#                         elif c == 0:
+#                             viewfriends = False
+
+#                         else:
+#                             print("Invalid input")
+
+#                 elif c == 2:
+#                     print("Add a Friend" + "\n")
+#                     showAddFriend(userid)
+
+#                 elif c == 3:
+#                     print("Delete a Friend" + "\n")
+
+#                 elif c == 4:
+#                     print("Search for Friend" + "\n")
+
+#                 elif c == 5:
+#                     print("Update a Friend" + "\n")
+
+#                 elif c == 6:
+#                     showFriendRequests(userid)
+
+#                 elif c == 0:
+#                     friend = False
+
+#                 else:
+#                     print("Invalid input")
+
+#         elif c == 3:
+#             group = True
+#             while group:
+#                 c = GroupMenu()
+
+#                 if c == 1:
+#                     viewgroups = True
+#                     while viewgroups:
+#                         c = ViewGroups()
+
+#                         if c == 1:
+#                             print("View all Groups")
+
+#                         elif c == 2:
+#                             print("View Groups with Balance")
+
+#                         elif c == 0:
+#                             viewgroups = False
+
+#                         else:
+#                             print("Invalid input")
+
+#                 elif c == 2:
+#                     print("Add a Group" + "\n")
+
+#                 elif c == 3:
+#                     print("Delete a Group" + "\n")
+
+#                 elif c == 4:
+#                     print("Search for Group" + "\n")
+
+#                 elif c == 5:
+#                     print("Update a Group" + "\n")
+
+#                 elif c == 0:
+#                     group = False
+
+#                 else:
+#                     print("Invalid input")
+
+#         elif c == 4:
+#             print("Current Balance: ")
+
+#         elif c == 0:
+#             print("Program exits...Bye")
+#             exit()
+
+#         else:
+#             print("Invalid input")
+
+
+# while True:
+#     c = mainMenu()
+#     if c == 1:
+#         userid = signIn()
+#         if userid != False:
+#             logInAs(userid)
+
+#     elif c == 2:
+#         c = signUp()
+#     elif c == 3:
+#         break
+
+
+
+# print(api.signIn("jerico"))
+# print(api.addFriendToGroup("jane",2))
+# print(api.signIn("jane"))
+# print(api.getFriendRequests())
+# print(api.acceptFriendRequest("jerico"))
+# print(api.getFriends())
+# print(api.getMyGroups())
+# print(api.createGroup("nagits"))
+# print(api.signIn("jerico"))
+# print(api.getFriends())
+# print(api.getFriendRequests())
+# print(api.createGroup("Era"))
+# print(api.getMyGroups())
+# print(api.signUp("jane"))
+# print(api.signIn("jerico"))
+# print(api.createGroup("KDA"))
+# print(api.signUp("Era"))
+# print(api.addFriend("jane"))
+
+
+# print(api.signUp("jerico"))
+# print(api.signUp("jane"))
+# print(api.signIn("jerico"))
+# print(api.addFriend("jane"))
+# print(api.signIn("jane"))
+# print(api.createGroup("nagits"))
+# print(api.getMyGroups())
+# print(api.getFriends())
+# print(api.getFriendRequests())
+# print(api.acceptFriendRequest("jane"))
+# print(api.getFriendRequests())
+# print(api.getFriends())
+# print(api.signup("jane"))
+# print(api.test())
+# print(api.userid)
+# print(api.userid)
+# print(api.signup("jerico"))
+# print(api.userid)
