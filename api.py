@@ -191,3 +191,31 @@ class MariaDBAPI:
         self.cursor.execute("SELECT expensename, amount, username FROM (SELECT * FROM expense WHERE groupid=?)a JOIN user b ON a.userid=b.userid;", (groupid,))
         result = self.cursor.fetchall()
         return result
+    
+    def deleteGroup(self, groupid):
+        # check if group input by user exists
+        self.cursor.execute("SELECT * FROM groupe WHERE groupid=?;", (groupid,))
+        result = self.cursor.fetchall()
+        if(len(result)==0):
+            return False
+        
+        # delete user_group (always meron because of if check above)
+        self.cursor.execute("DELETE FROM groupe WHERE groupid=?;", (groupid,))
+        self.conn.commit
+        self.cursor.execute("DELETE FROM user_group WHERE groupid=?", (groupid,))
+        self.conn.commit()
+        
+        # delete according tuples in pays ( found at least one )
+        try:
+            self.cursor.execute("DELETE FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE groupid=?);", (groupid,))
+            self.conn.commit()
+            print("Deleting outstanding balance...")
+            self.cursor.execute("DELETE FROM expense WHERE groupid=?", (groupid,))
+            self.conn.commit()
+            print("Deleting expense records made with group...")
+            return True
+    
+        except:
+            print("No expenses recorded!")
+            return True
+        
