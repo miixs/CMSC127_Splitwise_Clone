@@ -139,7 +139,6 @@ class MariaDBAPI:
     
     def createExpense(self, expensename, amount, groupid):
         try:
-            print("1")
             self.cursor.execute("INSERT INTO expense (expensename, amount, userid, groupid) VALUES (?,?,?,?)", (expensename, amount, self.userid, groupid))
             self.conn.commit()
             expenseid = self.cursor.lastrowid
@@ -170,6 +169,22 @@ class MariaDBAPI:
         result = self.cursor.fetchall()
         return result
 
-    def payMemberInGroup(self, groupid, username):
-        self.cursor.execute("")
+    def payMemberInGroup(self, amount, groupid, username):
+        # UPDATE pays SET payed=payed+1 WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=2) LIMIT 1;
+        # SELECT expenseid FROM expense WHERE groupid=2 AND userid=?
+        res = self.getUserId(username)
+        usernameid = res[0][0]
+        self.cursor.execute("UPDATE pays SET payed=payed+? WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=? AND userid=?) AND userid=? LIMIT 1;", (amount, groupid, usernameid, self.userid  ))
         self.conn.commit()
+        return True
+
+    def getUserId(self, username):
+        self.cursor.execute("SELECT userid FROM user WHERE username=?", (username,))
+        result = self.cursor.fetchall()
+        return result
+
+    def getGroupExpenses(self, groupid):
+        # SELECT expensename, amount, username FROM (SELECT * FROM expense WHERE groupid=2)a JOIN user b ON a.userid=b.userid ;
+        self.cursor.execute("SELECT expensename, amount, username FROM (SELECT * FROM expense WHERE groupid=?)a JOIN user b ON a.userid=b.userid;", (groupid,))
+        result = self.cursor.fetchall()
+        return result

@@ -130,6 +130,7 @@ def showGroup(groupid):
         print("\n[1] Add a member")
         print("[2] Add an expense")
         print("[3] Pay a member")
+        print("[4] Expenses")
         print("[0] Back")
         choice = input("\nChoice: ")
         if choice == "1":
@@ -138,10 +139,25 @@ def showGroup(groupid):
             showAddExpense(groupid)
         elif choice == "3":
             showPayMember(groupid)
+        elif choice == "4":
+            showGroupExpenses(groupid)
         elif choice == "0":
             break
         else:
             print("Wrong Input")
+
+def showGroupExpenses(groupid):
+    res = api.getGroupExpenses(groupid)
+    print("\n=======EXPENSES=======")
+    total = 0
+    if len(res) == 0:
+        print("There are no expenses in this group!")
+    else:
+        for expense in res:
+            print("P"+str(expense[1])+"\t"+expense[0]+" ("+expense[2]+")")
+            total += expense[1]
+        print("\nTotal: P"+str(total))
+    input("\nPress ENTER to continue.")
 
 def showPayMember(groupid):
     print("\n=======PAY=======")
@@ -150,13 +166,14 @@ def showPayMember(groupid):
 
     print("Members you owe to:")
     for member in res:
-        if member[1] < 0:
+        if member[1] < 0 and member[2].lower() != myusername.lower():
             print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
             hasdebt = True
     if hasdebt:
         username = input("\nUsername: ")
         amount = input("Amount: ")
-        
+        res = api.payMemberInGroup(amount, groupid, username)
+        print(res)
 
     else:
         print("You do not owe to any member to this group!")
@@ -174,6 +191,7 @@ def showAddMember(groupid):
     print("Friends:")
     if len(res) == 0:
         print("All of your friends are in this group!")
+        input("\nPress ENTER to continue.")
     else:
         for friend in res:
             print("  "+friend[0])
