@@ -64,7 +64,7 @@ def showMainMenu():
         if choice == "1":
             pass
         elif choice == "2":
-            pass
+            showFriendMenu()
         elif choice == "3":
             showGroupMenu()
         elif choice == "9":
@@ -162,7 +162,6 @@ def showPayMember(groupid):
         print("You do not owe to any member to this group!")
         input("\nPress ENTER to continue.")
 
-
 def showAddExpense(groupid):
     print("\n=======ADD-AN-EXPENSE=======")
     expensename = input("Expense Name: ")
@@ -190,7 +189,70 @@ def showCreateGroup():
     else:
         print("Error creating "+groupname+" group!")
     
+def showFriendMenu():
+    while 1:
+        print("\n=======FRIENDS=======")
+        print("[1] My Friends")
+        print("[2] Show Friend Requests")
+        print("[3] Add friend")
+        print("[4] Delete friend")
+        print("[0] Back")
+        choice = input("Choice: ")
+        if choice == "1":
+            showMyFriends()
+            break
+        elif choice == "2":
+            showFriendRequests()
+            break
+        elif choice == "3":
+            username = input("Enter username: ")
+            showAddFriend(username)
+            break
+        elif choice == "4":
+            continue
+            showDeleteFriend()
+            break
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
 
+def showMyFriends():
+    res = api.getFriends()
+    while 1:
+        print("\n=======MY-FRIENDS=======")
+        friendids = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            friendids.append(str(row[0]).zfill(4))
+        print("\n[0] Back ")
+        choice = input("\nChoice: ")
+        if choice == "0":
+            break
+        else:
+            print("Wrong Input!")
+
+def showFriendRequests():
+    while 1:
+        res = api.getFriendRequests()
+        print("\n=======FRIEND-REQUESTS=======")
+        frusernames = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            frusernames.append(row[1])
+        print("\n[0] Back ")
+        choice = input("\nAccept Friend Request: ")
+        if (choice in frusernames):
+            showAddFriend(choice)
+        elif choice == "0":
+            break
+        else:
+            print("User not in friend requests!")
+
+def showAddFriend(username):
+    res = api.addFriend(username)
+    if res: print(f"Successfully added {username}")
+    else: print("Username not found!")
 
 runApp()
 
