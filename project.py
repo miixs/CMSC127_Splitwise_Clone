@@ -86,6 +86,7 @@ def showGroupMenu():
         elif choice == "2":
             showCreateGroup()
         elif choice == "3":
+            showDeleteGroup()
             pass
         elif choice == "0":
             break
@@ -212,6 +213,30 @@ def showCreateGroup():
         print("Successfully created "+groupname+" group!")
     else:
         print("Error creating "+groupname+" group!")
+    
+def showDeleteGroup():
+    while 1:
+        res = api.getMyGroups()
+        if len(res) == 0:
+            print("There are no groups to delete!")
+            input("\nPress ENTER to continue")
+            break
+        
+        print("\n=======DELETE-GROUP=======")
+        groupids = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            groupids.append(str(row[0]).zfill(4))
+        print("\n[0] Back ")
+        choice = input("\nChoice: ")
+        if (choice in groupids):
+            status = api.deleteGroup(choice)
+            if status: print(f"Deleted group with id: {choice}")
+            else: print("Group not found!")
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
     
 def showFriendMenu():
     while 1:
