@@ -252,13 +252,6 @@ class MariaDBAPI:
         if (len(result) == 0):
             return False
 
-        # delete user_group (always meron because of if check above)
-        self.cursor.execute("DELETE FROM groupe WHERE groupid=?;", (groupid,))
-        self.conn.commit
-        self.cursor.execute(
-            "DELETE FROM user_group WHERE groupid=?", (groupid,))
-        self.conn.commit()
-
         # delete according tuples in pays ( found at least one )
         try:
             self.cursor.execute(
@@ -269,6 +262,13 @@ class MariaDBAPI:
                 "DELETE FROM expense WHERE groupid=?", (groupid,))
             self.conn.commit()
             print("Deleting expense records made with group...")
+            self.cursor.execute(
+                "DELETE FROM user_group WHERE groupid=?", (groupid,))
+            self.conn.commit()
+            print("Deleting group...")
+            self.cursor.execute(
+                "DELETE FROM groupe WHERE groupid=?;", (groupid,))
+            self.conn.commit
             return True
 
         except:
