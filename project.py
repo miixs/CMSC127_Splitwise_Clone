@@ -93,7 +93,7 @@ def showExpensesMenu():
         if choice == "1":
             showGroupDebts()
         elif choice == "2":
-            showCreateGroup()
+            showFriendDebts()
         elif choice == "0":
             break
         else:
@@ -109,6 +109,22 @@ def showGroupDebts():
             break
 
         print("\n=======MY-GROUPS=======")
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] " +
+                  row[1] + " [P"+str(row[2]) + "] ")
+        input("\nPress ENTER to continue")
+        break
+
+
+def showFriendDebts():
+    while 1:
+        res = api.getFriendDebts()
+        if res == -1:
+            print("No friends found!")
+            input("\nPress ENTER to continue")
+            break
+
+        print("\n=======MY-FRIENDS=======")
         for row in res:
             print("["+str(row[0]).zfill(4)+"] " +
                   row[1] + " [P"+str(row[2]) + "] ")

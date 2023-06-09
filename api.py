@@ -75,6 +75,15 @@ class MariaDBAPI:
         except:
             return -1
 
+    def getFriendDebts(self):
+        #  select u.userid, u.username, sum(total-payed) from pays p join user u where p.userid=u.userid and expenseid in (select expenseid from expense where userid=1) and u.userid in (select a.useridb from friend a join friend b where a.userida=1 and (a.userida,a.useridb)=(b.useridb,b.userida)) group by u.userid;
+        try:
+            self.cursor.execute("SELECT u.userid, u.username, SUM(total-payed) FROM pays p JOIN user u WHERE p.userid=u.userid AND expenseid IN (SELECT expenseid FROM expense WHERE userid=?) AND u.userid IN (SELECT a.useridb FROM friend a JOIN friend b WHERE a.userida=? and (a.userida,a.useridb)=(b.useridb,b.userida)) GROUP BY u.userid;", (self.userid, self.userid))
+            result = self.cursor.fetchall()
+            return result
+        except:
+            return -1
+
     def addFriend(self, username):
         try:
             self.cursor.execute(
