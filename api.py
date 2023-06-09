@@ -132,8 +132,11 @@ class MariaDBAPI:
 
     def getFriends(self):
         # SELECT b.userid, b.username FROM (SELECT userida as a, useridb as b FROM friend WHERE userida!=1 AND useridb=1 INTERSECT SELECT useridb as a, userida as b FROM friend WHERE userida=1 AND useridb!=1)a JOIN user b ON a.a=b.userid;
-        self.cursor.execute("SELECT b.userid, b.username FROM (SELECT userida as a, useridb as b FROM friend WHERE userida!=? AND useridb=? INTERSECT SELECT useridb as a, userida as b FROM friend WHERE userida=? AND useridb!=?)a JOIN user b ON a.a=b.userid;",
-                            (self.userid, self.userid, self.userid, self.userid))
+        # self.cursor.execute("SELECT b.userid, b.username FROM (SELECT userida as a, useridb as b FROM friend WHERE userida!=? AND useridb=? INTERSECT SELECT useridb as a, userida as b FROM friend WHERE userida=? AND useridb!=?)a JOIN user b ON a.a=b.userid;",
+        #                     (self.userid, self.userid, self.userid, self.userid))
+        #  select * from user where userid in (select a.useridb from friend a join friend b where a.userida=1 and (a.userida,a.useridb)=(b.useridb,b.userida));
+        self.cursor.execute(
+            "SELECT * FROM user WHERE userid IN (SELECT a.useridb from friend a join friend b WHERE a.userida=? AND (a.userida,a.useridb)=(b.useridb,b.userida));",  (self.userid,))
         result = self.cursor.fetchall()
         return result
 
