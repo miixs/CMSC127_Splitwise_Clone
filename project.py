@@ -5,10 +5,12 @@ from api import MariaDBAPI
 f = Figlet(font="slant")
 print(f.renderText("Expense Tracker"))
 
+
 def runApp():
     global api
     api = MariaDBAPI()
     showSignInSignUp()
+
 
 def showSignInSignUp():
     while 1:
@@ -28,6 +30,7 @@ def showSignInSignUp():
         if choice == "0":
             break
 
+
 def showSignIn():
     global myusername
     print("\n=======SIGN-IN=======")
@@ -42,6 +45,7 @@ def showSignIn():
     if choice == "0":
         return "0"
 
+
 def showSignUp():
     print("\n=======SIGN-UP=======")
     username = input("Username: ")
@@ -50,6 +54,7 @@ def showSignUp():
         print("Signed Up!")
     else:
         print("Username already taken!")
+
 
 def showMainMenu():
     while 1:
@@ -61,7 +66,7 @@ def showMainMenu():
         print("[0] Exit")
         choice = input("Choice: ")
         if choice == "1":
-            pass
+            showExpensesMenu()
         elif choice == "2":
             showFriendMenu()
         elif choice == "3":
@@ -72,7 +77,45 @@ def showMainMenu():
             return "0"
         else:
             print("Wrong Input!")
-    
+
+
+def showExpensesMenu():
+    while 1:
+        print("\n=======EXPENSE-SUMMARY=======")
+        lent_money = api.cumulativeOweWithinGroups()
+        debt = api.cumulativeDebtWithinGroups()
+        print(f"\nCumulatively, you are owed P{lent_money}!")
+        print(f"You also have an overall debt of P{debt}.\n")
+        print("[1] Owed Money with Groups ")
+        print("[2] Owed Money by Friends")
+        print("[0] Back")
+        choice = input("Choice: ")
+        if choice == "1":
+            showGroupDebts()
+        elif choice == "2":
+            showCreateGroup()
+        elif choice == "0":
+            break
+        else:
+            print("Wrong Input!")
+
+
+def showGroupDebts():
+    while 1:
+        res = api.getGroupDebts()
+        if res == -1:
+            print("No groups found!")
+            input("\nPress ENTER to continue")
+            break
+
+        print("\n=======MY-GROUPS=======")
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] " +
+                  row[1] + " [P"+str(row[2]) + "] ")
+        input("\nPress ENTER to continue")
+        break
+
+
 def showGroupMenu():
     while 1:
         print("\n=======GROUPS=======")
@@ -87,11 +130,11 @@ def showGroupMenu():
             showCreateGroup()
         elif choice == "3":
             showDeleteGroup()
-            pass
         elif choice == "0":
             break
         else:
             print("Wrong Input!")
+
 
 def showMyGroups():
     while 1:
@@ -100,7 +143,7 @@ def showMyGroups():
             print("No groups found!")
             input("\nPress ENTER to continue")
             break
-            
+
         print("\n=======MY-GROUPS=======")
         groupids = []
         for row in res:
@@ -114,6 +157,7 @@ def showMyGroups():
             break
         else:
             print("Wrong Input!")
+
 
 def showGroup(groupid):
     while 1:
@@ -131,7 +175,6 @@ def showGroup(groupid):
             else:
                 print("  "+member[2])
 
-            
         print("\n[1] Add a member")
         print("[2] Add an expense")
         print("[3] Pay a member")
@@ -151,6 +194,7 @@ def showGroup(groupid):
         else:
             print("Wrong Input")
 
+
 def showGroupExpenses(groupid):
     res = api.getGroupExpenses(groupid)
     print("\n=======EXPENSES=======")
@@ -163,6 +207,7 @@ def showGroupExpenses(groupid):
             total += expense[1]
         print("\nTotal: P"+str(total))
     input("\nPress ENTER to continue.")
+
 
 def showPayMember(groupid):
     print("\n=======PAY=======")
@@ -184,11 +229,13 @@ def showPayMember(groupid):
         print("You do not owe to any member to this group!")
         input("\nPress ENTER to continue.")
 
+
 def showAddExpense(groupid):
     print("\n=======ADD-AN-EXPENSE=======")
     expensename = input("Expense Name: ")
     amount = int(input("Amount: "))
     api.createExpense(expensename, amount, groupid)
+
 
 def showAddMember(groupid):
     res = api.friendsNotInGroup(groupid)
@@ -202,8 +249,11 @@ def showAddMember(groupid):
             print("  "+friend[0])
         username = input("\nUsername: ")
         status = api.addFriendToGroup(username, groupid)
-        if status: print(f"Successfully added {username}!")
-        else: print("Friend not found!")
+        if status:
+            print(f"Successfully added {username}!")
+        else:
+            print("Friend not found!")
+
 
 def showCreateGroup():
     print("\n=======CREATE-A-GROUP=======")
@@ -213,7 +263,8 @@ def showCreateGroup():
         print("Successfully created "+groupname+" group!")
     else:
         print("Error creating "+groupname+" group!")
-    
+
+
 def showDeleteGroup():
     while 1:
         res = api.getMyGroups()
@@ -221,7 +272,7 @@ def showDeleteGroup():
             print("There are no groups to delete!")
             input("\nPress ENTER to continue")
             break
-        
+
         print("\n=======DELETE-GROUP=======")
         groupids = []
         for row in res:
@@ -231,13 +282,16 @@ def showDeleteGroup():
         choice = input("\nChoice: ")
         if (choice in groupids):
             status = api.deleteGroup(choice)
-            if status: print(f"Deleted group with id: {choice}")
-            else: print("Group not found!")
+            if status:
+                print(f"Deleted group with id: {choice}")
+            else:
+                print("Group not found!")
         elif choice == "0":
             break
         else:
             print("Wrong Input!")
-    
+
+
 def showFriendMenu():
     while 1:
         print("\n=======FRIENDS=======")
@@ -265,6 +319,7 @@ def showFriendMenu():
         else:
             print("Wrong Input!")
 
+
 def showMyFriends():
     while 1:
         res = api.getFriends()
@@ -272,7 +327,7 @@ def showMyFriends():
             print("You have no friends!")
             input("\nPress ENTER to continue")
             break
-        
+
         print("\n=======MY-FRIENDS=======")
         for row in res:
             print("["+str(row[0]).zfill(4)+"] "+row[1])
@@ -282,6 +337,7 @@ def showMyFriends():
             break
         else:
             print("Wrong Input!")
+
 
 def showFriendRequests():
     while 1:
@@ -304,40 +360,43 @@ def showFriendRequests():
         else:
             print("User not found!")
 
+
 def showAddFriend(username):
     res = api.addFriend(username)
-    if res: print(f"Successfully added {username}")
-    else: print("Username not found!")
+    if res:
+        print(f"Successfully added {username}")
+    else:
+        print("Username not found!")
+
 
 def showDeleteFriend():
-	while 1:
-		res = api.getFriends()
-		if len(res) == 0:
-			print("You have no friends!")
-			input("\nPress ENTER to continue.")
-			break
+    while 1:
+        res = api.getFriends()
+        if len(res) == 0:
+            print("You have no friends!")
+            input("\nPress ENTER to continue.")
+            break
 
-		print("\n=======MY-FRIENDS=======")
-		frusernames = []
-		for row in res:
-			print("["+str(row[0]).zfill(4)+"] "+row[1])
-			frusernames.append(row[1])
-		print("\n[0] Back ")
-		choice = input("Delete by username: ")
-		if choice in frusernames:
-			status = api.deleteFriend(choice)
-			if status: print(f"Removed {choice} as friend.")
-			else: print("Friend not found!")
-		elif choice == "0":
-			break
-		else:
-			print("Friend not found!")    
+        print("\n=======MY-FRIENDS=======")
+        frusernames = []
+        for row in res:
+            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            frusernames.append(row[1])
+        print("\n[0] Back ")
+        choice = input("Delete by username: ")
+        if choice in frusernames:
+            status = api.deleteFriend(choice)
+            if status:
+                print(f"Removed {choice} as friend.")
+            else:
+                print("Friend not found!")
+        elif choice == "0":
+            break
+        else:
+            print("Friend not found!")
+
 
 runApp()
-
-
-
-
 
 
 # def mainMenu():
@@ -652,7 +711,6 @@ runApp()
 #         c = signUp()
 #     elif c == 3:
 #         break
-
 
 
 # print(api.signIn("jerico"))
