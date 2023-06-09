@@ -45,7 +45,7 @@ class MariaDBAPI:
         else:
             return False
 
-    def cumulativeOweWithinGroups(self):
+    def cumulativeOwe(self):
         try:
             # select *,sum(total-payed) from pays where expenseid in (select expenseid from expense where userid=1) and userid!=1;
             self.cursor.execute(
@@ -55,21 +55,21 @@ class MariaDBAPI:
         except:
             return 0
 
-    def cumulativeDebtWithinGroups(self):
+    def cumulativeDebt(self):
         try:
             # select *,sum(total-payed) from pays where expenseid in (select expenseid from expense where userid=1) and userid!=1;
             self.cursor.execute(
-                "SELECT SUM(total-payed) FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE userid=?) and userid=?", (self.userid, self.userid))
+                "SELECT SUM(total-payed) FROM pays WHERE userid=?;", (self.userid,))
             total = self.cursor.fetchall()
             return total[0][0]
         except:
             return 0
 
     def getGroupDebts(self):
-        #  select g.groupid, g.groupname, sum(total-payed) as groupdebt from pays p join expense e join groupe g where p.expenseid=e.expenseid and e.groupid=g.groupid and p.userid!=1 group by g.groupid;
+        # select g.groupid, g.groupname, sum(total-payed) from pays p join expense e join groupe g where p.expenseid=e.expenseid and e.groupid=g.groupid and p.expenseid in (select expenseid from expense where userid=3);
         try:
             self.cursor.execute(
-                "SELECT g.groupid, g.groupname, SUM(total-payed) AS groupdebt FROM pays p join expense e join groupe g where p.expenseid=e.expenseid and e.groupid=g.groupid and p.userid!=? group by g.groupid;", (self.userid,))
+                "SELECT g.groupid, g.groupname, SUM(total-payed) FROM pays p join expense e join groupe g where p.expenseid=e.expenseid and e.groupid=g.groupid and p.expenseid in (select expenseid from expense where userid=?) group by g.groupid;", (self.userid,))
             result = self.cursor.fetchall()
             return result
         except:

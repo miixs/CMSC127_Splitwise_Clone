@@ -82,8 +82,8 @@ def showMainMenu():
 def showExpensesMenu():
     while 1:
         print("\n=======EXPENSE-SUMMARY=======")
-        lent_money = api.cumulativeOweWithinGroups()
-        debt = api.cumulativeDebtWithinGroups()
+        lent_money = api.cumulativeOwe()
+        debt = api.cumulativeDebt()
         print(f"\nCumulatively, you are owed P{lent_money}!")
         print(f"You also have an overall debt of P{debt}.\n")
         print("[1] Owed Money with Groups ")
