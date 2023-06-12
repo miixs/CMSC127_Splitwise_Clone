@@ -11,7 +11,7 @@ class MariaDBAPI:
         try:
             self.conn = mariadb.connect(
                 user="root",
-                password="Jenz2802",
+                password="ilikemarciee3",
                 host="localhost",
                 port=3306,
                 database="expensetracker",
@@ -21,12 +21,9 @@ class MariaDBAPI:
             sys.exit(1)
         self.cursor = self.conn.cursor()
 
-    def test(self):
-        self.cursor.execute("SELECT * FROM user")
-        return self.cursor.fetchall()
-
-    def signIn(self, username, email):
-        self.cursor.execute("SELECT * FROM user WHERE username=? and email=?", (username, email))
+    def signIn(self, username):
+        self.cursor.execute(
+            "SELECT * FROM user WHERE username=?;", (username, ))
         result = self.cursor.fetchall()
         if len(result) == 0:
             return False
@@ -34,9 +31,9 @@ class MariaDBAPI:
             self.userid = result[0][0]
             return True
 
-
     def signUp(self, username, email):
-        self.cursor.execute("SELECT * FROM user WHERE username=? and email=?", (username, email,))
+        self.cursor.execute(
+            "SELECT * FROM user WHERE username=? OR email=?", (username, email,))
         result = self.cursor.fetchall()
         if len(result) == 0:
             self.cursor.execute(
@@ -251,9 +248,10 @@ class MariaDBAPI:
         result = self.cursor.fetchall()
         return result
 
-    def getGroupNamebySearch(self, groupname):
+    def getGroupbySearch(self, groupname):
+        # select * from groupe where groupname="marciee" and groupid in (select groupid from user_group where userid=1);
         self.cursor.execute(
-            "SELECT groupname, groupid FROM groupe WHERE groupname=?", (groupname,))
+            "SELECT * FROM groupe WHERE groupname=? AND groupid IN (SELECT groupid FROM user_group WHERE userid=?);", (groupname, self.userid))
         result = self.cursor.fetchall()
         return result
 

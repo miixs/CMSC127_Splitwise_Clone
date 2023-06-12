@@ -30,9 +30,8 @@ def showSignInSignUp():
 def showSignIn():
     global myusername
     print("\n=======SIGN-IN=======")
-    myemail = input("Email: ")
     myusername = input("Username: ")
-    res = api.signIn(myusername, myemail)
+    res = api.signIn(myusername)
     choice = None
     if (res):
         print("Signed In!")
@@ -47,7 +46,7 @@ def showSignUp():
     print("\n=======SIGN-UP=======")
     email = input("Email: ")
     username = input("Username: ")
-    #res = api.signUpEmail(email)
+    # res = api.signUpEmail(email)
     res = api.signUp(username, email)
     if (res):
         print("Signed Up!")
@@ -154,42 +153,38 @@ def showGroupMenu():
     while 1:
         print("\n=======GROUPS=======")
         print("[1] My Groups")
+        print("[2] Search Groups")
         print("[2] Create a Group")
         print("[3] Delete a Group")
         print("[0] Back")
         choice = input("Choice: ")
         if choice == "1":
-            showMyGroupsMenu()
+            showMyGroups()
         elif choice == "2":
-            showCreateGroup()
+            searchForGroup()
         elif choice == "3":
+            showCreateGroup()
+        elif choice == "4":
             showDeleteGroup()
         elif choice == "0":
             break
         else:
             print("Wrong Input!")
 
-def showMyGroupsMenu():
-    while 1:
-            print("\n=======GROUPS=======")
-            print("[1] All My Groups")
-            print("[2] Search for a Group")
-            print("[0] Back")
-            choice = input("Choice: ")
-            if choice == "1":
-                showMyGroups()
-            elif choice == "2":
-                res = api.getMyGroups()
-                if len(res) == 0:
-                    print("No groups found!")
-                    input("\nPress ENTER to continue")
-                    break
-                choice1 = input("\nEnter Group Name: ")
-                showSearchedGroup(choice1)
-            elif choice == "0":
-                break
-            else:
-                print("Wrong Input!")
+
+def searchForGroup():
+    print("Search a group you belong to by inputting its groupname.")
+    groupname = input("Groupname: ")
+    res = api.getGroupbySearch(groupname)
+    print("\n=========SEARCHED-GROUPS==========")
+    if len(res) == 0:
+        print("No groups found!")
+
+    else:
+        print("Group/s found:")
+        for row in res:
+            print(f"{str(row[0]).zfill(4)}: {row[1]}")
+
 
 def showMyGroups():
     while 1:
@@ -213,52 +208,54 @@ def showMyGroups():
         else:
             print("Wrong Input!")
 
-def showSearchedGroup(groupname):
-    while 1:
-        res = api.getMyGroups()
-        if len(res) == 0:
-            print("No groups found!")
-            input("\nPress ENTER to continue")
-            break
-        groupids = []
-        for row in res:
-            groupids.append(str(row[0]).zfill(4))
 
-        res = api.getGroupNamebySearch(groupname)
-        print("\n=======GROUP=======")
-        print("[" + str(res[0][1]).zfill(4)+"] " + str(res[0][1]))
+# def showSearchedGroup(groupname):
+#     while 1:
+#         res = api.getMyGroups()
+#         if len(res) == 0:
+#             print("No groups found!")
+#             input("\nPress ENTER to continue")
+#             break
+#         groupids = []
+#         for row in res:
+#             groupids.append(str(row[0]).zfill(4))
 
-        groupid = input("\nEnter Group ID to confirm: ")
-        res = api.getDebtsInGroup(groupid)
-        print("Members:")
-        for member in res:
-            if member[2].lower() == myusername.lower():
-                print("  "+member[2]+" (You)")
-            elif member[1] < 0:
-                print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
-            elif member[1] > 0:
-                print("  "+member[2]+" (Owes you "+str(member[1])+")")
-            else:
-                print("  "+member[2])
+#         res = api.getGroupNamebySearch(groupname)
+#         print("\n=======GROUP=======")
+#         print("[" + str(res[0][1]).zfill(4)+"] " + str(res[0][1]))
 
-        print("\n[1] Add a member")
-        print("[2] Add an expense")
-        print("[3] Pay a member")
-        print("[4] Expenses")
-        print("[0] Back")
-        choice = input("\nChoice: ")
-        if choice == "1":
-            showAddMember(groupid)
-        elif choice == "2":
-            showAddExpense(groupid)
-        elif choice == "3":
-            showPayMember(groupid)
-        elif choice == "4":
-            showGroupExpenses(groupid)
-        elif choice == "0":
-            break
-        else:
-            print("Wrong Input")
+#         groupid = input("\nEnter Group ID to confirm: ")
+#         res = api.getDebtsInGroup(groupid)
+#         print("Members:")
+#         for member in res:
+#             if member[2].lower() == myusername.lower():
+#                 print("  "+member[2]+" (You)")
+#             elif member[1] < 0:
+#                 print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
+#             elif member[1] > 0:
+#                 print("  "+member[2]+" (Owes you "+str(member[1])+")")
+#             else:
+#                 print("  "+member[2])
+
+#         print("\n[1] Add a member")
+#         print("[2] Add an expense")
+#         print("[3] Pay a member")
+#         print("[4] Expenses")
+#         print("[0] Back")
+#         choice = input("\nChoice: ")
+#         if choice == "1":
+#             showAddMember(groupid)
+#         elif choice == "2":
+#             showAddExpense(groupid)
+#         elif choice == "3":
+#             showPayMember(groupid)
+#         elif choice == "4":
+#             showGroupExpenses(groupid)
+#         elif choice == "0":
+#             break
+#         else:
+#             print("Wrong Input")
+
 
 def showGroup(groupid):
     while 1:
@@ -421,6 +418,7 @@ def showFriendMenu():
         else:
             print("Wrong Input!")
 
+
 def showMyFriendsMenu():
     while 1:
         print("\n=======FRIENDS=======")
@@ -443,10 +441,13 @@ def showMyFriendsMenu():
         else:
             print("Wrong Input!")
 
+
 def showMySearchedFriends(username):
     res = api.getFriendbySearch(username)
     print("\n=======FRIEND=======")
-    print("[" + str(res[0][0]).zfill(4)+"] " + str(res[0][1]) + " " + str(res[0][2]))
+    print("[" + str(res[0][0]).zfill(4)+"] " +
+          str(res[0][1]) + " " + str(res[0][2]))
+
 
 def showMyFriends():
     while 1:
