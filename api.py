@@ -14,7 +14,7 @@ class MariaDBAPI:
                 password="ilikemarciee3",
                 host="localhost",
                 port=3306,
-                database="yupi",
+                database="expensetracker",
             )
         except mariadb.Error as e:
             print(f"Error connecting to MariaDB Platform: {e}")
@@ -49,7 +49,7 @@ class MariaDBAPI:
         try:
             # select *,sum(total-payed) from pays where expenseid in (select expenseid from expense where userid=1) and userid!=1;
             self.cursor.execute(
-                "SELECT SUM(total-payed) FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE userid=?) and userid!=?", (self.userid, self.userid))
+                "SELECT COALESCE(SUM(total-payed), 0) FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE userid=?) and userid!=?", (self.userid, self.userid))
             total = self.cursor.fetchall()
             return total[0][0]
         except:
@@ -59,7 +59,7 @@ class MariaDBAPI:
         try:
             # select *,sum(total-payed) from pays where expenseid in (select expenseid from expense where userid=1) and userid!=1;
             self.cursor.execute(
-                "SELECT SUM(total-payed) FROM pays WHERE userid=?;", (self.userid,))
+                "SELECT COALESCE(SUM(total-payed), 0) FROM pays WHERE userid=?;", (self.userid,))
             total = self.cursor.fetchall()
             return total[0][0]
         except:
@@ -79,6 +79,16 @@ class MariaDBAPI:
         #  select u.userid, u.username, sum(total-payed) from pays p join user u where p.userid=u.userid and expenseid in (select expenseid from expense where userid=1) and u.userid in (select a.useridb from friend a join friend b where a.userida=1 and (a.userida,a.useridb)=(b.useridb,b.userida)) group by u.userid;
         try:
             self.cursor.execute("SELECT u.userid, u.username, SUM(total-payed) FROM pays p JOIN user u WHERE p.userid=u.userid AND expenseid IN (SELECT expenseid FROM expense WHERE userid=?) AND u.userid IN (SELECT a.useridb FROM friend a JOIN friend b WHERE a.userida=? and (a.userida,a.useridb)=(b.useridb,b.userida)) GROUP BY u.userid;", (self.userid, self.userid))
+            result = self.cursor.fetchall()
+            return result
+        except:
+            return -1
+
+    def getExpenseWithinMonth(self):
+        # select expensename, amount, groupname, expensedate from expense natural join groupe g join user_group u where g.groupid=u.groupid and u.userid=1 and datediff(now(), expensedate)<=30;
+        try:
+            self.cursor.execute(
+                "SELECT expensename, amount, groupname, expensedate FROM expense NATURAL JOIN groupe g JOIN user_group u WHERE g.groupid=u.groupid AND u.userid=? AND DATEDIFF(NOW(), expensedate) <= 30;", (self.userid,))
             result = self.cursor.fetchall()
             return result
         except:
@@ -197,10 +207,10 @@ class MariaDBAPI:
         result = self.cursor.fetchall()
         return result
 
-    def createExpense(self, expensename, amount, groupid):
+    def createExpense(self, expensename, amount, groupid, date):
         try:
-            self.cursor.execute("INSERT INTO expense (expensename, amount, userid, groupid) VALUES (?,?,?,?)", (
-                expensename, amount, self.userid, groupid))
+            self.cursor.execute("INSERT INTO expense (expensename, amount, userid, groupid, expensedate) VALUES (?,?,?,?,(SELECT STR_TO_DATE(?, '%M %d, %Y')))", (
+                expensename, amount, self.userid, groupid, date))
             self.conn.commit()
             expenseid = self.cursor.lastrowid
 

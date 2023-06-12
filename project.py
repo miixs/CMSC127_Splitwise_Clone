@@ -2,10 +2,6 @@ from pyfiglet import Figlet
 from api import MariaDBAPI
 
 
-f = Figlet(font="slant")
-print(f.renderText("Expense Tracker"))
-
-
 def runApp():
     global api
     api = MariaDBAPI()
@@ -88,12 +84,15 @@ def showExpensesMenu():
         print(f"You also have an overall debt of P{debt}.\n")
         print("[1] Owed Money with Groups ")
         print("[2] Owed Money by Friends")
+        print("[3] Expenses within a month")
         print("[0] Back")
         choice = input("Choice: ")
         if choice == "1":
             showGroupDebts()
         elif choice == "2":
             showFriendDebts()
+        elif choice == "3":
+            showExpenseWithinMonth()
         elif choice == "0":
             break
         else:
@@ -128,6 +127,22 @@ def showFriendDebts():
         for row in res:
             print("["+str(row[0]).zfill(4)+"] " +
                   row[1] + " [P"+str(row[2]) + "] ")
+        input("\nPress ENTER to continue")
+        break
+
+
+def showExpenseWithinMonth():
+    while 1:
+        res = api.getExpenseWithinMonth()
+        if len(res) == 0:
+            print("No expenses found!")
+            input("\nPress ENTER to continue")
+            break
+
+        print("\n=======EXPENSES-WITHIN-A-MONTH=======")
+        for row in res:
+            print(
+                f"Paid P{row[1]} under Group {row[2]} paying the expense {row[0]} on {row[3]}")
         input("\nPress ENTER to continue")
         break
 
@@ -250,7 +265,8 @@ def showAddExpense(groupid):
     print("\n=======ADD-AN-EXPENSE=======")
     expensename = input("Expense Name: ")
     amount = int(input("Amount: "))
-    api.createExpense(expensename, amount, groupid)
+    date = input("Date (Month DD, YYYY): ")
+    api.createExpense(expensename, amount, groupid, date)
 
 
 def showAddMember(groupid):
@@ -411,6 +427,9 @@ def showDeleteFriend():
         else:
             print("Friend not found!")
 
+
+f = Figlet(font="slant")
+print(f.renderText("Expense Tracker"))
 
 runApp()
 

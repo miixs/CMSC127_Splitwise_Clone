@@ -1,7 +1,13 @@
-CREATE DATABASE yupi;
+DROP DATABASE IF EXISTS expensetracker;
+CREATE DATABASE IF NOT EXISTS expensetracker;
+USE expensetracker;
 
-USE yupi
-
+DROP TABLE IF EXISTS user,
+                     friend,
+                     groupe,
+                     expense, 
+                     user_group, 
+                     pays;
 
 CREATE TABLE user (
   userid INT(4) AUTO_INCREMENT,
@@ -29,6 +35,7 @@ CREATE TABLE expense (
   amount INT(6) NOT NULL,
   userid INT(4) NOT NULL,
   groupid INT(4) NOT NULL,
+  expensedate DATE NOT NULL,
   CONSTRAINT expense_expenseid_pk PRIMARY KEY (expenseid),
   CONSTRAINT expense_userid_fk FOREIGN KEY (userid) REFERENCES user(userid),
   CONSTRAINT expense_groupid_fk FOREIGN KEY (groupid) REFERENCES groupe(groupid)
