@@ -361,14 +361,29 @@ def showMyFriends():
             break
 
         print("\n=======MY-FRIENDS=======")
+        friendids = []
         for row in res:
             print("["+str(row[0]).zfill(4)+"] "+row[1])
+            friendids.append(str(row[0]).zfill(4))
         print("\n[0] Back ")
         choice = input("\nChoice: ")
-        if choice == "0":
+        if (choice in friendids):
+            showFriend(choice)
+        elif choice == "0":
             break
         else:
             print("Wrong Input!")
+
+
+def showFriend(friendid):
+    res = api.getFriend(friendid)
+    if len(res) == 0:
+        print("Match not found!")
+        input("Press ENTER to continue")
+
+    print("\n=======EXPENSE-WITH-FRIEND=======")
+    for row in res:
+        print(f"> Agreed to split bills for {row[0]} on {row[1]}")
 
 
 def showFriendRequests():

@@ -159,6 +159,13 @@ class MariaDBAPI:
         result = self.cursor.fetchall()
         return result
 
+    def getFriend(self, friendid):
+        #  select expensename,username from expense e join user_group ug where e.groupid in (select groupid from user_group where userid=1) and ug.userid=2;
+        self.cursor.execute(
+            "SELECT expensename, expensedate FROM expense e JOIN user_group ug WHERE e.groupid IN (SELECT groupid FROM user_group WHERE userid=?) AND ug.userid=?;", (self.userid, friendid))
+        result = self.cursor.fetchall()
+        return result
+
     def createGroup(self, groupname):
         try:
             # INSERT INTO groupe (groupname) VALUES ("group1");
