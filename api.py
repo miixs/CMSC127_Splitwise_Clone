@@ -101,7 +101,7 @@ class MariaDBAPI:
                 return False
             else:
                 self.cursor.execute(
-                    "INSERT INTO friend VALUES (?,?, ?)", (self.userid, result[0][0]))
+                    "INSERT INTO friend VALUES (?,?)", (self.userid, result[0][0]))
                 self.conn.commit()
                 return True
         except:
@@ -256,8 +256,9 @@ class MariaDBAPI:
         return result
 
     def getFriendbySearch(self, username):
+        #  select * from user where userid in (select useridb from friend where userida=1);
         self.cursor.execute(
-            "SELECT userid, username, email FROM user u JOIN friend f WHERE u.userid=f.useridb AND username=?", (username,))
+            "SELECT * FROM user WHERE userid IN (SELECT useridb FROM friend WHERE userida=?) AND username=?;", (self.userid, username))
         result = self.cursor.fetchall()
         return result
 

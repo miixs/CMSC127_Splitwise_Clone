@@ -209,54 +209,6 @@ def showMyGroups():
             print("Wrong Input!")
 
 
-# def showSearchedGroup(groupname):
-#     while 1:
-#         res = api.getMyGroups()
-#         if len(res) == 0:
-#             print("No groups found!")
-#             input("\nPress ENTER to continue")
-#             break
-#         groupids = []
-#         for row in res:
-#             groupids.append(str(row[0]).zfill(4))
-
-#         res = api.getGroupNamebySearch(groupname)
-#         print("\n=======GROUP=======")
-#         print("[" + str(res[0][1]).zfill(4)+"] " + str(res[0][1]))
-
-#         groupid = input("\nEnter Group ID to confirm: ")
-#         res = api.getDebtsInGroup(groupid)
-#         print("Members:")
-#         for member in res:
-#             if member[2].lower() == myusername.lower():
-#                 print("  "+member[2]+" (You)")
-#             elif member[1] < 0:
-#                 print("  "+member[2]+" (You owe "+str(member[1]*-1)+")")
-#             elif member[1] > 0:
-#                 print("  "+member[2]+" (Owes you "+str(member[1])+")")
-#             else:
-#                 print("  "+member[2])
-
-#         print("\n[1] Add a member")
-#         print("[2] Add an expense")
-#         print("[3] Pay a member")
-#         print("[4] Expenses")
-#         print("[0] Back")
-#         choice = input("\nChoice: ")
-#         if choice == "1":
-#             showAddMember(groupid)
-#         elif choice == "2":
-#             showAddExpense(groupid)
-#         elif choice == "3":
-#             showPayMember(groupid)
-#         elif choice == "4":
-#             showGroupExpenses(groupid)
-#         elif choice == "0":
-#             break
-#         else:
-#             print("Wrong Input")
-
-
 def showGroup(groupid):
     while 1:
         res = api.getGroupName(groupid)
@@ -395,22 +347,25 @@ def showFriendMenu():
     while 1:
         print("\n=======FRIENDS=======")
         print("[1] My Friends")
-        print("[2] Show Friend Requests")
-        print("[3] Add friend")
-        print("[4] Delete friend")
+        print("[2] Search a friend")
+        print("[3] Show Friend Requests")
+        print("[4] Add friend")
+        print("[5] Delete friend")
         print("[0] Back")
         choice = input("Choice: ")
         if choice == "1":
-            showMyFriendsMenu()
+            showMyFriends()
             break
         elif choice == "2":
+            searchForFriend()
+        elif choice == "3":
             showFriendRequests()
             break
-        elif choice == "3":
+        elif choice == "4":
             username = input("Enter username: ")
             showAddFriend(username)
             break
-        elif choice == "4":
+        elif choice == "5":
             showDeleteFriend()
             break
         elif choice == "0":
@@ -419,34 +374,18 @@ def showFriendMenu():
             print("Wrong Input!")
 
 
-def showMyFriendsMenu():
-    while 1:
-        print("\n=======FRIENDS=======")
-        print("[1] All My Friends")
-        print("[2] Search for Friends")
-        print("[0] Back")
-        choice = input("Choice: ")
-        if choice == "1":
-            showMyFriends()
-        elif choice == "2":
-            res = api.getFriends()
-            if len(res) == 0:
-                print("You have no friends!")
-                input("\nPress ENTER to continue")
-                break
-            username = input("Enter friend's username: ")
-            showMySearchedFriends(username)
-        elif choice == "0":
-            break
-        else:
-            print("Wrong Input!")
-
-
-def showMySearchedFriends(username):
+def searchForFriend():
+    print("Search a friend by inputting his/her groupname.")
+    username = input("Friend Name: ")
     res = api.getFriendbySearch(username)
-    print("\n=======FRIEND=======")
-    print("[" + str(res[0][0]).zfill(4)+"] " +
-          str(res[0][1]) + " " + str(res[0][2]))
+    print("\n=========SEARCHED-FRIENDS==========")
+    if len(res) == 0:
+        print("No friends found!")
+
+    else:
+        print("Friend/s found:")
+        for row in res:
+            print(f"[{str(row[0]).zfill(4)}]: {str(row[1])} - {str(row[2])}")
 
 
 def showMyFriends():
@@ -460,7 +399,7 @@ def showMyFriends():
         print("\n=======MY-FRIENDS=======")
         friendids = []
         for row in res:
-            print("["+str(row[0]).zfill(4)+"] "+row[1])
+            print(f"[{str(row[0]).zfill(4)}]: {row[1]} - {row[2]}")
             friendids.append(str(row[0]).zfill(4))
         print("\n[0] Back ")
         choice = input("\nChoice: ")
@@ -475,7 +414,7 @@ def showMyFriends():
 def showFriend(friendid):
     res = api.getFriend(friendid)
     if len(res) == 0:
-        print("Match not found!")
+        print("No expenses to show!")
         input("Press ENTER to continue")
 
     print("\n=======EXPENSE-WITH-FRIEND=======")
