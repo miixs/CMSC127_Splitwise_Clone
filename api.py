@@ -11,7 +11,7 @@ class MariaDBAPI:
         try:
             self.conn = mariadb.connect(
                 user="root",
-                password="zzzz",
+                password="Jenz2802",
                 host="localhost",
                 port=3306,
                 database="expensetracker",
@@ -95,16 +95,16 @@ class MariaDBAPI:
         except:
             return -1
 
-    def addFriend(self, username, email):
+    def addFriend(self, username):
         try:
             self.cursor.execute(
-                "SELECT * FROM user WHERE username=? AND userid!=? AND email=?", (username, self.userid, email))
+                "SELECT * FROM user WHERE username=? AND userid!=?", (username, self.userid))
             result = self.cursor.fetchall()
             if len(result) == 0:
                 return False
             else:
                 self.cursor.execute(
-                    "INSERT INTO friend VALUES (?,?, ?)", (self.userid, result[0][0], email))
+                    "INSERT INTO friend VALUES (?,?, ?)", (self.userid, result[0][0]))
                 self.conn.commit()
                 return True
         except:
@@ -259,7 +259,7 @@ class MariaDBAPI:
 
     def getFriendbySearch(self, username):
         self.cursor.execute(
-            "SELECT userid, username, email FROM user WHERE username=?", (username,))
+            "SELECT userid, username, email FROM user u JOIN friend f WHERE u.userid=f.useridb AND username=?", (username,))
         result = self.cursor.fetchall()
         return result
 

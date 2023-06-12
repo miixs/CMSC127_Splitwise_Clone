@@ -19,7 +19,6 @@ CREATE TABLE user (
 CREATE TABLE friend (
   userida INT(4),
   useridb INT(4),
-  email VARCHAR(31) NOT NULL,
   CONSTRAINT user_useridab_pk PRIMARY KEY (userida, useridb),
   CONSTRAINT user_userida_fk FOREIGN KEY (userida) REFERENCES user(userid),
   CONSTRAINT user_useridb_fk FOREIGN KEY (useridb) REFERENCES user(userid)

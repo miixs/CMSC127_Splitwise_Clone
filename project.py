@@ -446,7 +446,7 @@ def showMyFriendsMenu():
 def showMySearchedFriends(username):
     res = api.getFriendbySearch(username)
     print("\n=======FRIEND=======")
-    print("[" + str(res[0][1]).zfill(4)+"] " + str(res[0][1]) + " " + str(res[0][2]))
+    print("[" + str(res[0][0]).zfill(4)+"] " + str(res[0][1]) + " " + str(res[0][2]))
 
 def showMyFriends():
     while 1:
@@ -505,8 +505,7 @@ def showFriendRequests():
 
 
 def showAddFriend(username):
-    email = input("Enter friend's email: ")
-    res = api.addFriend(username, email)
+    res = api.addFriend(username)
     if res:
         print(f"Successfully added {username}")
     else:
