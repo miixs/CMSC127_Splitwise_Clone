@@ -321,3 +321,24 @@ class MariaDBAPI:
         except:
             print("No expenses recorded!")
             return True
+
+    def deleteGroupExpense(self, expensename, groupid):
+        self.cursor.execute(
+            "SELECT * FROM groupe WHERE groupid=?;", (groupid,))
+        result = self.cursor.fetchall()
+        if (len(result) == 0):
+            return False
+
+        try:
+            self.cursor.execute(
+                "DELETE FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE groupid=?);", (groupid,))
+            self.conn.commit()
+            print("Deleting outstanding balance...")
+            self.cursor.execute(
+                "DELETE FROM expense WHERE groupid=? AND expensename=?", (groupid, expensename))
+            self.conn.commit()
+            print("Deleting expense records made with group...")
+
+        except:
+            print("No expenses recorded!")
+            return True
