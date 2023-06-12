@@ -13,13 +13,14 @@ CREATE TABLE user (
   userid INT(4) AUTO_INCREMENT,
   username VARCHAR(31) NOT NULL,
   email VARCHAR(31) NOT NULL,
-  CONSTRAINT user_userid_pk PRIMARY KEY (userid)
+  CONSTRAINT user_userid_pk PRIMARY KEY (userid),
+  CONSTRAINT user_username_u UNIQUE (username),
+  CONSTRAINT user_email_u UNIQUE (email)
 );
 
 CREATE TABLE friend (
   userida INT(4),
   useridb INT(4),
-  CONSTRAINT user_useridab_pk PRIMARY KEY (userida, useridb),
   CONSTRAINT user_userida_fk FOREIGN KEY (userida) REFERENCES user(userid),
   CONSTRAINT user_useridb_fk FOREIGN KEY (useridb) REFERENCES user(userid)
 );
