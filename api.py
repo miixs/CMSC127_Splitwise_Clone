@@ -324,7 +324,7 @@ class MariaDBAPI:
             print("Deleting group...")
             self.cursor.execute(
                 "DELETE FROM groupe WHERE groupid=?;", (groupid,))
-            self.conn.commit
+            self.conn.commit()
             return True
 
         except:
@@ -340,7 +340,7 @@ class MariaDBAPI:
 
         try:
             self.cursor.execute(
-                "DELETE FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE groupid=?);", (groupid,))
+                "DELETE FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE expensename=?);", (expensename,))
             self.conn.commit()
             print("Deleting outstanding balance...")
             self.cursor.execute(
