@@ -87,6 +87,7 @@ def showExpensesMenu():
         print("[1] Owed Money with Groups ")
         print("[2] Owed Money by Friends")
         print("[3] Expenses within a month")
+        print("[4] Search Expense by Name")
         print("[0] Back")
         choice = input("Choice: ")
         if choice == "1":
@@ -95,6 +96,8 @@ def showExpensesMenu():
             showFriendDebts()
         elif choice == "3":
             showExpenseWithinMonth()
+        elif choice == "4":
+            searchForExpense()
         elif choice == "0":
             break
         else:
@@ -147,6 +150,24 @@ def showExpenseWithinMonth():
                 f"Paid P{row[1]} under Group {row[2]} paying the expense {row[0]} on {row[3]}")
         input("\nPress ENTER to continue")
         break
+
+
+def searchForExpense():
+    print("Search an expense by inputting the expense name.")
+    expensename = input("Expense Name: ")
+    res = api.getExpenseByName(expensename)
+    while 1:
+        print("\n=========SEARCHED-EXPENSES==========")
+        if len(res) == 0:
+            print("No expenses found!")
+
+        else:
+            print("Expense/s found:")
+            for row in res:
+                print(
+                    f"Expense {row[0]} has a bill of {row[1]}: Created on {row[2]}")
+            input("Press ENTER to continue.")
+            break
 
 
 def showGroupMenu():

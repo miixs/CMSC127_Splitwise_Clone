@@ -55,7 +55,6 @@ class MariaDBAPI:
 
     def cumulativeDebt(self):
         try:
-            # select *,sum(total-payed) from pays where expenseid in (select expenseid from expense where userid=1) and userid!=1;
             self.cursor.execute(
                 "SELECT COALESCE(SUM(total-payed), 0) FROM pays WHERE userid=?;", (self.userid,))
             total = self.cursor.fetchall()
@@ -87,6 +86,16 @@ class MariaDBAPI:
         try:
             self.cursor.execute(
                 "SELECT expensename, amount, groupname, expensedate FROM expense NATURAL JOIN groupe g JOIN user_group u WHERE g.groupid=u.groupid AND u.userid=? AND DATEDIFF(NOW(), expensedate) <= 30;", (self.userid,))
+            result = self.cursor.fetchall()
+            return result
+        except:
+            return -1
+
+    def getExpenseByName(self, expensename):
+        # select expensename, amount, expensedate from expense e join user_group ug where e.groupid=ug.groupid and expensename="mexpense" and ug.userid=1;
+        try:
+            self.cursor.execute(
+                "SELECT expensename, amount, expensedate FROM expense e JOIN user_group ug WHERE e.groupid=ug.groupid AND expensename=? AND ug.userid=?;", (expensename, self.userid))
             result = self.cursor.fetchall()
             return result
         except:
