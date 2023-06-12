@@ -11,7 +11,7 @@ class MariaDBAPI:
         try:
             self.conn = mariadb.connect(
                 user="root",
-                password="ilikemarciee3",
+                password="zzzz",
                 host="localhost",
                 port=3306,
                 database="expensetracker",
@@ -25,8 +25,8 @@ class MariaDBAPI:
         self.cursor.execute("SELECT * FROM user")
         return self.cursor.fetchall()
 
-    def signIn(self, username):
-        self.cursor.execute("SELECT * FROM user WHERE username=?", (username,))
+    def signIn(self, username, email):
+        self.cursor.execute("SELECT * FROM user WHERE username=? and email=?", (username, email))
         result = self.cursor.fetchall()
         if len(result) == 0:
             return False
@@ -34,12 +34,13 @@ class MariaDBAPI:
             self.userid = result[0][0]
             return True
 
-    def signUp(self, username):
-        self.cursor.execute("SELECT * FROM user WHERE username=?", (username,))
+
+    def signUp(self, username, email):
+        self.cursor.execute("SELECT * FROM user WHERE username=? and email=?", (username, email,))
         result = self.cursor.fetchall()
         if len(result) == 0:
             self.cursor.execute(
-                "INSERT INTO user (username) VALUES (?)", (username,))
+                "INSERT INTO user (username, email) VALUES (?, ?)", (username, email))
             self.conn.commit()
             return True
         else:
@@ -94,16 +95,16 @@ class MariaDBAPI:
         except:
             return -1
 
-    def addFriend(self, username):
+    def addFriend(self, username, email):
         try:
             self.cursor.execute(
-                "SELECT * FROM user WHERE username=? AND userid!=?", (username, self.userid))
+                "SELECT * FROM user WHERE username=? AND userid!=? AND email=?", (username, self.userid, email))
             result = self.cursor.fetchall()
             if len(result) == 0:
                 return False
             else:
                 self.cursor.execute(
-                    "INSERT INTO friend VALUES (?,?)", (self.userid, result[0][0]))
+                    "INSERT INTO friend VALUES (?,?, ?)", (self.userid, result[0][0], email))
                 self.conn.commit()
                 return True
         except:
@@ -247,6 +248,24 @@ class MariaDBAPI:
     def getGroupName(self, groupid):
         self.cursor.execute(
             "SELECT groupname FROM groupe WHERE groupid=?", (groupid,))
+        result = self.cursor.fetchall()
+        return result
+
+    def getGroupNamebySearch(self, groupname):
+        self.cursor.execute(
+            "SELECT groupname, groupid FROM groupe WHERE groupname=?", (groupname,))
+        result = self.cursor.fetchall()
+        return result
+
+    def getFriendbySearch(self, username):
+        self.cursor.execute(
+            "SELECT userid, username, email FROM user WHERE username=?", (username,))
+        result = self.cursor.fetchall()
+        return result
+
+    def getGroupId(self, groupname):
+        self.cursor.execute(
+            "SELECT groupid FROM groupe WHERE groupname=?", (groupname,))
         result = self.cursor.fetchall()
         return result
 
