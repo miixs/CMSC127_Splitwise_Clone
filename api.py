@@ -1,5 +1,29 @@
 import mariadb
 import sys
+from decimal import Decimal, InvalidOperation
+
+CENT = Decimal("0.01")
+MAX_AMOUNT = Decimal("9999999999.99")  # largest value DECIMAL(12,2) can hold
+
+
+def parseAmount(value):
+    """Return value as a positive Decimal in whole cents, or None if it isn't one."""
+    try:
+        amount = Decimal(str(value).strip())
+    except InvalidOperation:
+        return None
+    if not amount.is_finite() or not 0 < amount <= MAX_AMOUNT:
+        return None
+    if amount != amount.quantize(CENT):
+        return None
+    return amount.quantize(CENT)
+
+
+def splitAmount(amount, numberOfMembers):
+    """Split amount into shares that differ by at most a cent and add up to it exactly."""
+    cents = int(amount / CENT)
+    share, leftover = divmod(cents, numberOfMembers)
+    return [(share + (1 if i < leftover else 0)) * CENT for i in range(numberOfMembers)]
 
 
 class MariaDBAPI:
@@ -222,29 +246,35 @@ class MariaDBAPI:
         return result
 
     def createExpense(self, expensename, amount, groupid, date):
+        amount = parseAmount(amount)
+        if amount is None:
+            return False
+
         try:
             self.cursor.execute("INSERT INTO expense (expensename, amount, userid, groupid, expensedate) VALUES (?,?,?,?,(SELECT STR_TO_DATE(?, '%M %d, %Y')))", (
                 expensename, amount, self.userid, groupid, date))
-            self.conn.commit()
             expenseid = self.cursor.lastrowid
 
+            # the lock makes this read the current members, not an older snapshot
             self.cursor.execute(
-                "SELECT userid FROM user_group WHERE groupid=?", (groupid,))
-            members = self.cursor.fetchall()
-            numberOfMembers = len(members)
+                "SELECT userid FROM user_group WHERE groupid=? ORDER BY userid LOCK IN SHARE MODE", (groupid,))
+            members = [row[0] for row in self.cursor.fetchall()]
+            if len(members) == 0:
+                self.conn.rollback()
+                return False
 
-            for i in members:
+            for userid, share in zip(members, splitAmount(amount, len(members))):
+                # whoever paid the bill has already covered their own share
+                payed = share if userid == self.userid else 0
                 self.cursor.execute(
-                    "INSERT INTO pays VALUES (?,?,?,?);", (expenseid, i[0], 0, amount/numberOfMembers))
-                self.conn.commit()
+                    "INSERT INTO pays (expenseid, userid, payed, total) VALUES (?,?,?,?);", (expenseid, userid, payed, share))
 
-            self.cursor.execute("UPDATE pays SET payed=? WHERE expenseid=? AND userid=?", (
-                amount/numberOfMembers, expenseid, self.userid))
             self.conn.commit()
             return True
 
-        except:
-            print("ERROR")
+        except mariadb.Error:
+            self.conn.rollback()
+            return False
 
     def getDebtsInGroup(self, groupid):
         self.cursor.execute("SELECT * FROM (SELECT e.userid,COALESCE(owed,0) as owed FROM (SELECT userid, SUM(owed) as owed FROM (SELECT userid, SUM(total-payed) as owed FROM pays WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=? AND userid=?) GROUP BY userid UNION SELECT a.userid, SUM(payed-total) as owed FROM (SELECT * FROM expense WHERE groupid=? AND userid!=?)a JOIN (SELECT * FROM pays WHERE userid=?)b ON a.expenseid=b.expenseid GROUP BY userid)c GROUP BY userid)d RIGHT JOIN (SELECT userid FROM user_group WHERE groupid=?)e ON d.userid=e.userid)f NATURAL JOIN user;", (groupid, self.userid, groupid, self.userid, self.userid, groupid))
@@ -278,14 +308,42 @@ class MariaDBAPI:
         return result
 
     def payMemberInGroup(self, amount, groupid, username):
-        # UPDATE pays SET payed=payed+1 WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=2) LIMIT 1;
-        # SELECT expenseid FROM expense WHERE groupid=2 AND userid=?
+        """Pay a member, oldest expense first. Returns False, and records nothing,
+        if the amount is invalid or more than what is owed to that member."""
+        amount = parseAmount(amount)
         res = self.getUserId(username)
-        usernameid = res[0][0]
-        self.cursor.execute("UPDATE pays SET payed=payed+? WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=? AND userid=?) AND userid=? LIMIT 1;",
-                            (amount, groupid, usernameid, self.userid))
-        self.conn.commit()
-        return True
+        if amount is None or len(res) == 0 or res[0][0] == self.userid:
+            return False
+        memberid = res[0][0]
+
+        try:
+            # unpaid shares between the two users, locked until the payment is saved
+            self.cursor.execute(
+                "SELECT p.expenseid, p.userid, p.total-p.payed FROM pays p JOIN expense e ON p.expenseid=e.expenseid WHERE e.groupid=? AND ((e.userid=? AND p.userid=?) OR (e.userid=? AND p.userid=?)) AND p.total>p.payed ORDER BY e.expensedate, e.expenseid FOR UPDATE;",
+                (groupid, memberid, self.userid, self.userid, memberid))
+            unpaid = self.cursor.fetchall()
+            myShares = [(row[0], row[2]) for row in unpaid if row[1] == self.userid]
+            owedToMe = sum(row[2] for row in unpaid if row[1] == memberid)
+
+            # same net debt that getDebtsInGroup shows
+            if amount > sum(share[1] for share in myShares) - owedToMe:
+                self.conn.rollback()
+                return False
+
+            for expenseid, balance in myShares:
+                payment = min(amount, balance)
+                self.cursor.execute(
+                    "UPDATE pays SET payed=payed+? WHERE expenseid=? AND userid=?;", (payment, expenseid, self.userid))
+                amount -= payment
+                if amount == 0:
+                    break
+
+            self.conn.commit()
+            return True
+
+        except mariadb.Error:
+            self.conn.rollback()
+            return False
 
     def getUserId(self, username):
         self.cursor.execute(
@@ -332,22 +390,17 @@ class MariaDBAPI:
             return True
 
     def deleteGroupExpense(self, expensename, groupid):
-        self.cursor.execute(
-            "SELECT * FROM groupe WHERE groupid=?;", (groupid,))
-        result = self.cursor.fetchall()
-        if (len(result) == 0):
-            return False
-
+        """Delete the expenses with this name in this group only.
+        Returns False if there are none."""
         try:
             self.cursor.execute(
-                "DELETE FROM pays WHERE expenseid in (SELECT expenseid FROM expense WHERE expensename=?);", (expensename,))
-            self.conn.commit()
-            print("Deleting outstanding balance...")
+                "DELETE FROM pays WHERE expenseid IN (SELECT expenseid FROM expense WHERE groupid=? AND expensename=?);", (groupid, expensename))
             self.cursor.execute(
-                "DELETE FROM expense WHERE groupid=? AND expensename=?", (groupid, expensename))
+                "DELETE FROM expense WHERE groupid=? AND expensename=?;", (groupid, expensename))
+            deleted = self.cursor.rowcount
             self.conn.commit()
-            print("Deleting expense records made with group...")
+            return deleted > 0
 
-        except:
-            print("No expenses recorded!")
-            return True
+        except mariadb.Error:
+            self.conn.rollback()
+            return False

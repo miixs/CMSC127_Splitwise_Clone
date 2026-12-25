@@ -47,6 +47,15 @@ The program:
 to mirror your personal MariaDB environment.
 6. Run the command ```python project.py```.
 
+### Updating an existing database
+Importing ```expensetracker.sql``` again erases all data. To keep it, back up the database and run
+```migrate_money.sql``` once instead. It lists what to check first.
+
+### Running the tests
+The tests need a running MariaDB server. They create and drop their own ```expensetracker_test``` database
+and never touch ```expensetracker```. Set ```TEST_DB_USER``` (default ```root```) and ```TEST_DB_PASSWORD```, then run
+```python -m unittest test_money```.
+
 ## How To Use Expense Tracker
 1. An authentication page will pop-up as soon as you run the program. All users are required to sign up first 
 before using the program. Sign-ins are done through usernames. No password is required
