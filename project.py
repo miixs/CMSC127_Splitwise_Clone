@@ -297,7 +297,10 @@ def showPayMember(groupid):
         username = input("\nUsername: ")
         amount = input("Amount: ")
         res = api.payMemberInGroup(amount, groupid, username)
-        print(res)
+        if res:
+            print(f"Paid P{amount} to {username}!")
+        else:
+            print("Payment not recorded. Pick a member from the list and pay at most what you owe them.")
 
     else:
         print("You do not owe to any member to this group!")
@@ -307,15 +310,23 @@ def showPayMember(groupid):
 def showAddExpense(groupid):
     print("\n=======ADD-AN-EXPENSE=======")
     expensename = input("Expense Name: ")
-    amount = int(input("Amount: "))
+    amount = input("Amount: ")
     date = input("Date (Month DD, YYYY): ")
-    api.createExpense(expensename, amount, groupid, date)
+    res = api.createExpense(expensename, amount, groupid, date)
+    if res:
+        print(f"Added {expensename}!")
+    else:
+        print("Expense not added. Check that the amount is above 0 with at most 2 decimals, and that the date looks like December 25, 2026.")
 
 
 def showDeleteExpense(groupid):
     print("\n=====DELETE-AN-EXPENSE======")
     expensename = input("Expense Name: ")
-    api.deleteGroupExpense(expensename, groupid)
+    res = api.deleteGroupExpense(expensename, groupid)
+    if res:
+        print(f"Deleted {expensename}!")
+    else:
+        print("Expense not found!")
 
 
 def showAddMember(groupid):
